@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Matrix multiplication · Experiment report</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f7f6f1;
+        --ink: #172a27;
+        --muted: #495c55;
+        --rule: #c4ccc3;
+        --cpu: #286754;
+        --intel: #665293;
+        --nvidia: #a35027;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      main,
+      header > div,
+      footer {
+        width: min(1100px, 90vw);
+        margin: auto;
+      }
+      header {
+        background: #183a31;
+        color: #f7f7ed;
+        padding: 24px 0 36px;
+        border-bottom: 5px solid #b8d496;
+      }
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+      }
+      nav a {
+        color: inherit;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        letter-spacing: -0.035em;
+      }
+      h1 {
+        font-size: clamp(2.5rem, 6vw, 4.8rem);
+        line-height: 1.05;
+        margin: 36px 0 12px;
+      }
+      header p {
+        color: #dce9df;
+        max-width: 64ch;
+      }
+      h2 {
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        line-height: 1.2;
+      }
+      .toolbar {
+        display: flex;
+        gap: 22px;
+        align-items: end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin: 32px 0 16px;
+      }
+      .toolbar label {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+      select {
+        font: inherit;
+        background: white;
+        border: 1px solid #80968c;
+        border-radius: 4px;
+        padding: 7px 12px;
+        color: var(--ink);
+      }
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #b97a18;
+        outline-offset: 3px;
+      }
+      .summary {
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+      .chart {
+        border-bottom: 1px solid var(--rule);
+      }
+      .group {
+        border-top: 1px solid var(--rule);
+        padding: 16px 0 18px;
+      }
+      .gtitle {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.7em;
+        margin: 0 0 10px;
+        font-size: 1rem;
+      }
+      .gtitle small {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 170px minmax(40px, 1fr) 83px;
+        align-items: center;
+        gap: 12px;
+        margin: 7px 0;
+        font-size: 0.93rem;
+      }
+      .track {
+        height: 14px;
+        background: #e5e8df;
+        overflow: hidden;
+      }
+      .bar {
+        height: 100%;
+        min-width: 1px;
+      }
+      .cpu {
+        background: var(--cpu);
+      }
+      .intel {
+        background: var(--intel);
+      }
+      .nvidia {
+        background: var(--nvidia);
+      }
+      .time {
+        text-align: right;
+        font:
+          0.9rem Consolas,
+          monospace;
+      }
+      .skipped {
+        color: var(--muted);
+        margin: 8px 0;
+      }
+      .explain {
+        padding: 26px 0;
+      }
+      .explain h2 {
+        font-size: 1.7rem;
+      }
+      .explain p {
+        margin-top: 8px;
+        max-width: 80ch;
+      }
+      .notes {
+        border-top: 1px solid var(--rule);
+        padding: 20px 0 30px;
+      }
+      .notes summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .notes p {
+        max-width: 80ch;
+        margin-top: 0.65em;
+      }
+      footer {
+        border-top: 1px solid var(--rule);
+        font-size: 0.8rem;
+        color: var(--muted);
+        padding: 12px 0 28px;
+      }
+      @media (max-width: 620px) {
+        .row {
+          grid-template-columns: 105px minmax(25px, 1fr) 70px;
+          gap: 7px;
+          font-size: 0.84rem;
+        }
+        .time {
+          font-size: 0.8rem;
+        }
+        h1 {
+          margin-top: 26px;
+        }
+        .toolbar {
+          margin-top: 24px;
+          gap: 9px;
+        }
+        .toolbar label {
+          width: 100%;
+        }
+        .gtitle small {
+          font-size: 0.75rem;
+        }
+        header {
+          padding-bottom: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <nav>
+          <b>Matmul experiment kit</b><a href="#notes">How to read this</a>
+        </nav>
+        <h1>Matrix multiplication</h1>
+        <p>
+          One calculation, several ways to divide the work. Compare the time
+          each technique takes to return a finished matrix.
+        </p>
+      </div>
+    </header>
+    <main>
+      <div class="toolbar">
+        <h2>Time by technique</h2>
+        <label
+          >Workload
+          <select id="workload"></select
+        ></label>
+      </div>
+      <p class="summary" id="shape"></p>
+      <div id="chart" class="chart" aria-live="polite"></div>
+      <section class="explain">
+        <h2>What changes between rows?</h2>
+        <p>
+          <strong>On the CPU</strong>, dot product finishes one output at a
+          time. Row sweep updates neighboring columns together. Four workers
+          divide that same row sweep into independent bands of output.
+        </p>
+        <p>
+          <strong>On a GPU</strong>, each thread owns one output. The tiled
+          version lets a group load inputs together and reuse them for a 16 × 16
+          patch of the answer.
+        </p>
+      </section>
+      <details class="notes" id="notes">
+        <summary>What the clock includes</summary>
+        <p>
+          Each label gives the median of five full calls after a warmup. All
+          bars for the selected workload use one linear scale. Shorter means
+          faster. The runner checks every output against a double-precision
+          reference outside the clock.
+        </p>
+        <p>
+          GPU calls include allocating buffers, copying inputs, filling output,
+          execution, readback and cleanup. Creating the context and compiling
+          kernels happen before sampling. The four-worker CPU call includes
+          creating and joining its threads.
+        </p>
+      </details>
+    </main>
+    <footer>Offline experiment report · Float32 · Row-major matrices</footer>
+    <script type="application/json" id="measurements">
+      <!-- KIT_DATA -->
+    </script>
+    <script>
+      const devices = JSON.parse(
+        document.querySelector("#measurements").textContent,
+      );
+      const labels = {
+        dot: "Dot product",
+        rows: "Row sweep",
+        threads: "Four workers",
+        direct: "One output / thread",
+        tile: "Shared tile",
+      };
+      const selector = document.querySelector("#workload");
+      const shapeKey = (row) => [row.m, row.n, row.k].join(",");
+      const shapes = new Map();
+      for (const dev of devices)
+        for (const row of dev.rows) shapes.set(shapeKey(row), row);
+      for (const [key, s] of shapes) {
+        const label =
+          s.m === s.n && s.n === s.k
+            ? s.m + " square"
+            : s.m + " × " + s.n + " output · K = " + s.k;
+        selector.add(new Option(label, key));
+      }
+      if (shapes.has("256,256,256")) selector.value = "256,256,256";
+      function element(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+      function draw() {
+        const key = selector.value,
+          s = shapes.get(key);
+        document.querySelector("#shape").textContent =
+          "A (" +
+          s.m +
+          " × " +
+          s.k +
+          ") times B (" +
+          s.k +
+          " × " +
+          s.n +
+          ") · Median milliseconds · Shorter is faster";
+        const chart = document.querySelector("#chart");
+        const selected = (row) => shapeKey(row) === key;
+        const max = Math.max(
+          ...devices.flatMap((d) => d.rows.filter(selected).map((r) => r.ms)),
+        );
+        chart.replaceChildren();
+        for (const d of devices) {
+          const section = element("section", "group");
+          const title = element("h3", "gtitle", d.label);
+          title.append(element("small", "", d.name || ""));
+          section.append(title);
+          if (d.skip) section.append(element("p", "skipped", d.skip));
+          for (const r of d.rows.filter(selected)) {
+            const row = element("div", "row");
+            const track = element("div", "track");
+            const bar = element("div", "bar " + d.key);
+            bar.style.width = (100 * r.ms) / max + "%";
+            track.setAttribute("aria-hidden", "true");
+            track.append(bar);
+            row.append(
+              element("span", "", labels[r.method]),
+              track,
+              element("span", "time", Number(r.ms.toPrecision(3)) + " ms"),
+            );
+            section.append(row);
+          }
+          chart.append(section);
+        }
+      }
+      selector.addEventListener("change", draw);
+      document.querySelector("nav a").addEventListener("click", () => {
+        document.querySelector("#notes").open = true;
+      });
+      draw();
+    </script>
+  </body>
+</html>

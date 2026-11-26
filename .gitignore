@@ -1,13 +1,4 @@
-/build*/
-/results/
-/.cache/
-/.vscode/
-*.exe
-*.obj
-*.o
-*.pdb
-/nob
-/nob.old
-/nob.exe.old
-.clangd
-compile_flags.txt
+/build/
+/dist/
+/report.html
+__pycache__/
