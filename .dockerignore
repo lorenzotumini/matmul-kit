@@ -1,0 +1,11 @@
+**
+!CMakeLists.txt
+!native/
+!native/**
+!kernels/
+!kernels/cpu/
+!kernels/cpu/**
+!kit.py
+!report.template.html
+!vendor/
+!vendor/**

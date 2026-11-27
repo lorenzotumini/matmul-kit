@@ -22,6 +22,13 @@ def cpu_name():
         import winreg
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
             return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    if sys.platform == "linux":
+        info = Path("/proc/cpuinfo")
+        if info.is_file():
+            for line in info.read_text(errors="replace").splitlines():
+                key, _, value = line.partition(":")
+                if key.strip() == "model name":
+                    return value.strip()
     return platform.processor() or platform.machine()
 
 
@@ -51,6 +58,8 @@ def collect(key, built):
         fields = line.split("\t")
         if fields[0] == "device" and len(fields) == 2:
             entry["name"] = cpu_name() if key == "cpu" else fields[1]
+            if key == "cpu" and os.getenv("MATMUL_CONTAINER"):
+                entry["name"] += " · Linux container"
         elif fields[0] == "result" and len(fields) == 6:
             _, method, m, n, k, elapsed = fields
             ms = float(elapsed)
@@ -68,7 +77,11 @@ def write_report(devices, output):
     # The file can be shared on its own. Escape '<' inside inert script data.
     data = json.dumps(devices, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "report.template.html").read_text(encoding="utf-8")
-    report = template.replace("<!-- KIT_DATA -->", data)
+    chartjs = ROOT / "vendor/chartjs"
+    library = (chartjs / "chart.umd.min.js").read_text(encoding="utf-8")
+    license_text = (chartjs / "LICENSE.md").read_text(encoding="utf-8")
+    report = template.replace("/* KIT_CHART_JS */", f"/*\n{license_text}\n*/\n{library}")
+    report = report.replace("<!-- KIT_DATA -->", data)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as tmp:
         path = Path(tmp.name)

@@ -16,7 +16,7 @@ BUILD = ROOT / "build"
 def build_workers(gpus, arch):
     options = ["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
     if os.name == "nt":
-        options += ["-DCMAKE_CXX_COMPILER=clang-cl"]
+        options += ["-DCMAKE_C_COMPILER=clang-cl"]
         if gpus and not os.getenv("CUDAHOSTCXX"):
             finder = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
             install = subprocess.check_output([
@@ -55,12 +55,12 @@ def package():
             bundle.write(file, "Matmul Kit/" + name)
         add(BUILD / "launcher/Run Matmul.exe", "Run Matmul.exe")
         add(preview, "example.html")
-        add(ROOT / "docs/preview.png", "docs/preview.png")
-        for name in ("README.md", "GUIDE.md", "LICENSE", "report.template.html"):
+        for name in ("README.md", "LICENSE", "report.template.html"):
             add(ROOT / name, name)
-        for file in sorted((ROOT / "kernels").iterdir()):
-            if file.is_file():
-                add(file, "kernels/" + file.name)
+        for folder in ("kernels", "vendor", "native", "docs"):
+            for file in sorted((ROOT / folder).rglob("*")):
+                if file.is_file():
+                    add(file, file.relative_to(ROOT).as_posix())
         for name in ("cpu.exe", "intel.exe", "nvidia.exe", "workers.txt"):
             add(BUILD / "bin" / name, "bin/" + name)
         add(Path(sys.base_prefix) / "LICENSE.txt", "licenses/Python.txt")

@@ -1,0 +1,5 @@
+services:
+  cpu:
+    build: .
+    volumes:
+      - ./results:/out

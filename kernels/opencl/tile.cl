@@ -1,7 +1,7 @@
 #define TILE 16
 
-__kernel void tile(int m, int n, int k, __global const float* a, __global const float* b,
-                   __global float* c) {
+__kernel void tile(int m, int n, int k, __global const float *a, __global const float *b,
+                   __global float *c) {
     int x = get_local_id(0), y = get_local_id(1);
     int row = get_global_id(1), col = get_global_id(0);
     __local float a_tile[TILE][TILE], b_tile[TILE][TILE];

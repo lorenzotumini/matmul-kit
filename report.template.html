@@ -159,6 +159,56 @@
         color: var(--muted);
         margin: 8px 0;
       }
+      .trend-panel {
+        padding: 16px clamp(10px, 2vw, 26px);
+        background: #fffefa;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+      }
+      .plot {
+        position: relative;
+        height: 240px;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1em;
+        font-size: 0.87rem;
+      }
+      .key span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .key i {
+        width: 14px;
+        height: 3px;
+      }
+      .trend-panel details {
+        margin-top: 8px;
+        font-size: 0.86rem;
+      }
+      .trend-panel summary {
+        cursor: pointer;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0;
+      }
+      th,
+      td {
+        padding: 5px 8px;
+        text-align: right;
+        border-bottom: 1px solid var(--rule);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
       .explain {
         padding: 26px 0;
       }
@@ -230,6 +280,41 @@
     </header>
     <main>
       <div class="toolbar">
+        <h2>Speedup as matrices grow</h2>
+        <label
+          >Technique
+          <select id="comparison"></select
+        ></label>
+      </div>
+      <p id="comparison-description" class="summary"></p>
+      <section class="trend-panel" aria-label="Speedup across square workloads">
+        <div class="key" id="series-key"></div>
+        <div class="plot">
+          <canvas
+            id="trend"
+            role="img"
+            aria-label="Measured speedup by matrix size. Exact timings are in the data table below."
+          ></canvas>
+        </div>
+        <details>
+          <summary>View measurements</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device</th>
+                  <th>Side</th>
+                  <th>Baseline (ms)</th>
+                  <th>Technique (ms)</th>
+                  <th>Speedup</th>
+                </tr>
+              </thead>
+              <tbody id="trend-data"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+      <div class="toolbar">
         <h2>Time by technique</h2>
         <label
           >Workload
@@ -272,6 +357,9 @@
       <!-- KIT_DATA -->
     </script>
     <script>
+      /* KIT_CHART_JS */
+    </script>
+    <script>
       const devices = JSON.parse(
         document.querySelector("#measurements").textContent,
       );
@@ -301,6 +389,139 @@
         if (text !== undefined) node.textContent = text;
         return node;
       }
+      const comparisons = [
+        {
+          name: "Loop order",
+          before: "dot",
+          after: "rows",
+          description: "Row sweep compared with dot product on the CPU.",
+        },
+        {
+          name: "Threading",
+          before: "rows",
+          after: "threads",
+          description:
+            "Four workers compared with the same row sweep on one CPU thread.",
+        },
+        {
+          name: "GPU tiling",
+          before: "direct",
+          after: "tile",
+          description:
+            "Shared tiling compared with one output per thread, using each GPU’s own baseline.",
+        },
+      ];
+      const colors = { cpu: "#286754", intel: "#665293", nvidia: "#a35027" };
+      const compare = document.querySelector("#comparison");
+      for (const c of comparisons) {
+        if (devices.some((d) => d.rows.some((r) => r.method === c.after)))
+          compare.add(new Option(c.name, c.after));
+      }
+      let trend;
+      function drawTrend() {
+        const c = comparisons.find((item) => item.after === compare.value);
+        document.querySelector("#comparison-description").textContent =
+          c.description +
+          " Above 1× means faster. At 1× both take the same time.";
+        const body = document.querySelector("#trend-data"),
+          key = document.querySelector("#series-key");
+        body.replaceChildren();
+        key.replaceChildren();
+        const series = [];
+        const sizes = new Set();
+        for (const d of devices) {
+          const points = [];
+          for (const row of d.rows.filter(
+            (r) => r.method === c.after && r.m === r.n && r.n === r.k,
+          )) {
+            const baseline = d.rows.find(
+              (r) => r.method === c.before && shapeKey(r) === shapeKey(row),
+            );
+            if (!baseline) continue;
+            const gain = baseline.ms / row.ms;
+            points.push({ x: row.n, y: gain });
+            sizes.add(row.n);
+            const tr = element("tr");
+            for (const cell of [
+              d.label,
+              row.n,
+              baseline.ms.toPrecision(3),
+              row.ms.toPrecision(3),
+              gain.toFixed(2) + "×",
+            ])
+              tr.append(element("td", "", cell));
+            body.append(tr);
+          }
+          if (!points.length) continue;
+          const color = colors[d.key];
+          const label = element("span"),
+            swatch = element("i");
+          swatch.style.background = color;
+          label.append(swatch, document.createTextNode(d.label));
+          key.append(label);
+          series.push({
+            label: d.label,
+            data: points.sort((a, b) => a.x - b.x),
+            borderColor: color,
+            backgroundColor: color,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+          });
+        }
+        const sides = Array.from(sizes).sort((a, b) => a - b);
+        series.push({
+          label: "Equal time",
+          data: sides.map((x) => ({ x, y: 1 })),
+          borderColor: "#677970",
+          borderWidth: 1,
+          borderDash: [5, 5],
+          pointRadius: 0,
+        });
+        if (trend) trend.destroy();
+        trend = new Chart(document.querySelector("#trend"), {
+          type: "line",
+          data: { datasets: series },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                filter: (item) => item.dataset.label !== "Equal time",
+                callbacks: {
+                  title: (items) =>
+                    items.length
+                      ? items[0].parsed.x + " × " + items[0].parsed.x
+                      : "",
+                  label: (item) =>
+                    item.dataset.label + " · " + item.parsed.y.toFixed(2) + "×",
+                },
+              },
+            },
+            scales: {
+              x: {
+                type: "linear",
+                min: sides[0],
+                max: sides[sides.length - 1],
+                afterBuildTicks: (axis) => {
+                  axis.ticks = sides.map((value) => ({ value }));
+                },
+                title: { display: true, text: "Square matrix side" },
+                grid: { display: false },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { callback: (value) => value + "×" },
+                title: { display: true, text: "Speedup" },
+              },
+            },
+          },
+        });
+      }
+      compare.addEventListener("change", drawTrend);
+      drawTrend();
       function draw() {
         const key = selector.value,
           s = shapes.get(key);
