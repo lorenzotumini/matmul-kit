@@ -37,7 +37,7 @@ The group still advances 16 positions along K. It now needs a 32 × 16 patch of 
 
 Follow the two barriers in the CUDA register tile. The current inputs are still being read, but each thread already knows where its next inputs live. It can request them now, hold them in private registers, and publish them to shared memory once every reader is finished. This keeps the same 2 × 2 ownership and arithmetic. The load schedule changes. More live registers have a cost, so compare **CUDA prefetch** with the register-tiled baseline in the report. [Prefetch](../kernels/cuda/prefetch.cu)
 
-A side experiment changes ownership instead. The second output column is sixteen positions away from the first, letting neighboring lanes write neighboring columns in the same store. That historical kernel is available to read alongside the timed progression. [CUDA ownership experiment](../experiments/cuda_coalesced.cu)
+The CUDA coalesced kernel changes output ownership. The second output column is sixteen positions away from the first, letting neighboring lanes write neighboring columns in the same store. Choose **CUDA coalesced stores** in the report to compare it with the original register tile. [CUDA coalesced kernel](../kernels/cuda/coalesced.cu)
 
 ## Read the tiling curves
 

@@ -9,6 +9,7 @@ void launch_tile(Shape s, const float *a, const float *b, float *c);
 
 void prepare_cublas(void);
 void launch_register_tile(Shape s, const float *a, const float *b, float *c);
+void launch_coalesced(Shape s, const float *a, const float *b, float *c);
 void launch_prefetch(Shape s, const float *a, const float *b, float *c);
 void launch_combined(Shape s, const float *a, const float *b, float *c);
 void launch_blas(Shape s, const float *a, const float *b, float *c);
@@ -50,6 +51,10 @@ static void register_tile(Shape s, const float *a, const float *b, float *c) {
     multiply(launch_register_tile, s, a, b, c);
 }
 
+static void coalesced(Shape s, const float *a, const float *b, float *c) {
+    multiply(launch_coalesced, s, a, b, c);
+}
+
 static void prefetch(Shape s, const float *a, const float *b, float *c) {
     multiply(launch_prefetch, s, a, b, c);
 }
@@ -74,9 +79,13 @@ int main(void) {
     struct cudaDeviceProp device;
     check(cudaGetDeviceProperties(&device, 0));
     prepare_cublas();
-    const Method methods[] = {
-        {"direct", direct},     {"tile", tile},         {"register_tile", register_tile},
-        {"prefetch", prefetch}, {"combined", combined}, {"blas", blas}};
+    const Method methods[] = {{"direct", direct},
+                              {"tile", tile},
+                              {"register_tile", register_tile},
+                              {"coalesced", coalesced},
+                              {"prefetch", prefetch},
+                              {"combined", combined},
+                              {"blas", blas}};
     run_experiments(device.name, methods, sizeof methods / sizeof methods[0]);
     return 0;
 }

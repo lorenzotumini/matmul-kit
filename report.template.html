@@ -369,7 +369,7 @@
         sse: "SSE · 4 lanes", avx: "AVX/FMA · 8 lanes", avx512: "AVX-512/FMA · 16 lanes",
         register_avx: "Register tile · 4 × 16", threads: "Four workers", openmp: "OpenMP rows",
         direct: "One output / thread", tile: "Shared tile", register_tile: "Register tile · 2 × 2",
-        prefetch: "Prefetch next tile", combined: "Combined",
+        coalesced: "Coalesced stores", prefetch: "Prefetch next tile", combined: "Combined",
       };
       const libraries = { cpu: "OpenBLAS", intel: "CLBlast", nvidia: "cuBLAS" };
       const selector = document.querySelector("#workload");
@@ -405,6 +405,7 @@
         ["OpenMP rows", "rows", "openmp", "Give independent output rows to a four-thread OpenMP team."],
         ["GPU tiling", "direct", "tile", "Let neighboring threads share the inputs needed for a patch of output."],
         ["GPU register tiling", "tile", "register_tile", "Give each thread four outputs so a single input can feed two sums."],
+        ["CUDA coalesced stores", "register_tile", "coalesced", "Change output ownership so neighboring lanes write neighboring columns."],
         ["CUDA prefetch", "register_tile", "prefetch", "Fetch the next tile before doing arithmetic on the current one."],
         ["CPU combined", "rows", "combined", "Compare the shape-aware CPU kernel with a single row sweep."],
         ["GPU combined", "direct", "combined", "Compare the shape-aware GPU kernel with one output per thread."],

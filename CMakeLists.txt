@@ -34,7 +34,7 @@ option(KIT_CUDA "Build the NVIDIA CUDA worker" OFF)
 if(KIT_CUDA)
     enable_language(CUDA)
     add_executable(nvidia kernels/cuda/direct.cu kernels/cuda/tile.cu kernels/cuda/register_tile.cu
-        kernels/cuda/prefetch.cu kernels/cuda/combined.cu kernels/cuda/cublas.c native/cuda.c)
+        kernels/cuda/coalesced.cu kernels/cuda/prefetch.cu kernels/cuda/combined.cu kernels/cuda/cublas.c native/cuda.c)
     find_package(CUDAToolkit REQUIRED)
     target_link_libraries(nvidia PRIVATE harness CUDA::cudart_static CUDA::cublas)
     set_target_properties(nvidia PROPERTIES CUDA_STANDARD 17 CUDA_RUNTIME_LIBRARY Static)

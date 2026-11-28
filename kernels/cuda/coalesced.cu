@@ -1,4 +1,5 @@
 #include <cuda_runtime.h>
+#include "experiment.h"
 
 enum { CUDA_TILE = 16, CUDA_REGISTER_MICRO = 2, CUDA_REGISTER_TILE = 32 };
 
@@ -6,8 +7,8 @@ enum { CUDA_TILE = 16, CUDA_REGISTER_MICRO = 2, CUDA_REGISTER_TILE = 32 };
  * Same 16x16 threads, 32x32 output tile, shared tiles, loads and arithmetic
  * as cuda_register_tiled. Only output ownership and its dependent indices change.
  */
-__global__ static void cuda_coalesced_kernel(size_t m, size_t n, size_t k, const float *a,
-                                             const float *b, float *c) {
+__global__ static void coalesced_kernel(size_t m, size_t n, size_t k, const float *a,
+                                        const float *b, float *c) {
     const size_t tx = threadIdx.x, ty = threadIdx.y;
     const size_t row_base = (size_t)blockIdx.y * CUDA_REGISTER_TILE;
     const size_t col_base = (size_t)blockIdx.x * CUDA_REGISTER_TILE;
@@ -62,4 +63,11 @@ __global__ static void cuda_coalesced_kernel(size_t m, size_t n, size_t k, const
     if (row1 < m && col1 < n) {
         c[row1 * n + col1] = sum11;
     }
+}
+
+extern "C" void launch_coalesced(Shape s, const float *a, const float *b, float *c) {
+    dim3 block(CUDA_TILE, CUDA_TILE);
+    dim3 grid((s.n + CUDA_REGISTER_TILE - 1) / CUDA_REGISTER_TILE,
+              (s.m + CUDA_REGISTER_TILE - 1) / CUDA_REGISTER_TILE);
+    coalesced_kernel<<<grid, block>>>(s.m, s.n, s.k, a, b, c);
 }

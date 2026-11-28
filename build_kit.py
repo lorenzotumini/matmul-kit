@@ -100,7 +100,7 @@ def package():
         add(preview, "example.html")
         for name in ("README.md", "LICENSE", "report.template.html"):
             add(ROOT / name, name)
-        for folder in ("kernels", "experiments", "vendor", "native", "docs"):
+        for folder in ("kernels", "vendor", "native", "docs"):
             for file in sorted((ROOT / folder).rglob("*")):
                 if file.is_file():
                     add(file, file.relative_to(ROOT).as_posix())
