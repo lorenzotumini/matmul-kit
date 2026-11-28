@@ -326,14 +326,15 @@
       <section class="explain">
         <h2>What changes between rows?</h2>
         <p>
-          <strong>On the CPU</strong>, dot product finishes one output at a
-          time. Row sweep updates neighboring columns together. Four workers
-          divide that same row sweep into independent bands of output.
+          <strong>On the CPU</strong>, follow a value from B. Loop order changes which value comes
+          next. Blocking and packing change how soon it gets reused. SIMD spends it across lanes,
+          register tiles keep the sums close, and threads divide the output rows.
         </p>
         <p>
-          <strong>On a GPU</strong>, each thread owns one output. The tiled
-          version lets a group load inputs together and reuse them for a 16 × 16
-          patch of the answer.
+          <strong>On a GPU</strong>, start with one output per thread. A shared tile lets neighbors
+          use each other’s loads. A register tile gives each thread several outputs.
+          The combined kernels choose a strategy for the shape. Each device finishes with a library
+          call computing the same matrix.
         </p>
       </section>
       <details class="notes" id="notes">
@@ -354,7 +355,7 @@
     </main>
     <footer>Offline experiment report · Float32 · Row-major matrices</footer>
     <script type="application/json" id="measurements">
-      [{"key": "cpu", "label": "CPU", "rows": [{"method": "dot", "m": 64, "n": 64, "k": 64, "ms": 0.18230002}, {"method": "rows", "m": 64, "n": 64, "k": 64, "ms": 0.274199992}, {"method": "threads", "m": 64, "n": 64, "k": 64, "ms": 0.402399979}, {"method": "dot", "m": 256, "n": 256, "k": 256, "ms": 16.1033}, {"method": "rows", "m": 256, "n": 256, "k": 256, "ms": 16.6518}, {"method": "threads", "m": 256, "n": 256, "k": 256, "ms": 6.57500001}, {"method": "dot", "m": 512, "n": 512, "k": 512, "ms": 197.0737}, {"method": "rows", "m": 512, "n": 512, "k": 512, "ms": 128.3029}, {"method": "threads", "m": 512, "n": 512, "k": 512, "ms": 48.979}, {"method": "dot", "m": 96, "n": 385, "k": 127, "ms": 3.61750001}, {"method": "rows", "m": 96, "n": 385, "k": 127, "ms": 4.44449999}, {"method": "threads", "m": 96, "n": 385, "k": 127, "ms": 2.29459998}], "name": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz"}, {"key": "intel", "label": "Intel OpenCL", "rows": [{"method": "direct", "m": 64, "n": 64, "k": 64, "ms": 0.387000007}, {"method": "tile", "m": 64, "n": 64, "k": 64, "ms": 0.552000012}, {"method": "direct", "m": 256, "n": 256, "k": 256, "ms": 2.0679}, {"method": "tile", "m": 256, "n": 256, "k": 256, "ms": 1.68399999}, {"method": "direct", "m": 512, "n": 512, "k": 512, "ms": 9.2421}, {"method": "tile", "m": 512, "n": 512, "k": 512, "ms": 6.3177}, {"method": "direct", "m": 96, "n": 385, "k": 127, "ms": 1.78039999}, {"method": "tile", "m": 96, "n": 385, "k": 127, "ms": 1.24499999}], "name": "Intel(R) Iris(R) Plus Graphics"}, {"key": "nvidia", "label": "NVIDIA CUDA", "rows": [{"method": "direct", "m": 64, "n": 64, "k": 64, "ms": 1.2651}, {"method": "tile", "m": 64, "n": 64, "k": 64, "ms": 0.972699985}, {"method": "direct", "m": 256, "n": 256, "k": 256, "ms": 1.7318}, {"method": "tile", "m": 256, "n": 256, "k": 256, "ms": 1.21530003}, {"method": "direct", "m": 512, "n": 512, "k": 512, "ms": 7.21460002}, {"method": "tile", "m": 512, "n": 512, "k": 512, "ms": 4.4067}, {"method": "direct", "m": 96, "n": 385, "k": 127, "ms": 1.18989998}, {"method": "tile", "m": 96, "n": 385, "k": 127, "ms": 1.0281}], "name": "NVIDIA GeForce MX330"}]
+      [{"key": "cpu", "label": "CPU", "rows": [{"method": "dot", "m": 64, "n": 64, "k": 64, "ms": 0.247399992}, {"method": "rows", "m": 64, "n": 64, "k": 64, "ms": 0.541299989}, {"method": "blocked", "m": 64, "n": 64, "k": 64, "ms": 0.0588000112}, {"method": "packed", "m": 64, "n": 64, "k": 64, "ms": 0.0486000208}, {"method": "sse", "m": 64, "n": 64, "k": 64, "ms": 0.0591000135}, {"method": "avx", "m": 64, "n": 64, "k": 64, "ms": 0.0435000111}, {"method": "avx512", "m": 64, "n": 64, "k": 64, "ms": 0.0269000011}, {"method": "register_avx", "m": 64, "n": 64, "k": 64, "ms": 0.00850000652}, {"method": "threads", "m": 64, "n": 64, "k": 64, "ms": 0.497600005}, {"method": "openmp", "m": 64, "n": 64, "k": 64, "ms": 0.147400016}, {"method": "combined", "m": 64, "n": 64, "k": 64, "ms": 0.00969998655}, {"method": "blas", "m": 64, "n": 64, "k": 64, "ms": 0.00659999205}, {"method": "dot", "m": 256, "n": 256, "k": 256, "ms": 19.1006}, {"method": "rows", "m": 256, "n": 256, "k": 256, "ms": 16.4072}, {"method": "blocked", "m": 256, "n": 256, "k": 256, "ms": 1.98619999}, {"method": "packed", "m": 256, "n": 256, "k": 256, "ms": 1.89319998}, {"method": "sse", "m": 256, "n": 256, "k": 256, "ms": 2.48}, {"method": "avx", "m": 256, "n": 256, "k": 256, "ms": 1.59190001}, {"method": "avx512", "m": 256, "n": 256, "k": 256, "ms": 1.10940001}, {"method": "register_avx", "m": 256, "n": 256, "k": 256, "ms": 0.548599986}, {"method": "threads", "m": 256, "n": 256, "k": 256, "ms": 8.14330002}, {"method": "openmp", "m": 256, "n": 256, "k": 256, "ms": 7.6753}, {"method": "combined", "m": 256, "n": 256, "k": 256, "ms": 0.319199986}, {"method": "blas", "m": 256, "n": 256, "k": 256, "ms": 0.280100008}, {"method": "dot", "m": 512, "n": 512, "k": 512, "ms": 185.9409}, {"method": "rows", "m": 512, "n": 512, "k": 512, "ms": 135.2325}, {"method": "blocked", "m": 512, "n": 512, "k": 512, "ms": 15.1616}, {"method": "packed", "m": 512, "n": 512, "k": 512, "ms": 15.6761}, {"method": "sse", "m": 512, "n": 512, "k": 512, "ms": 16.7507}, {"method": "avx", "m": 512, "n": 512, "k": 512, "ms": 19.2958}, {"method": "avx512", "m": 512, "n": 512, "k": 512, "ms": 12.8437}, {"method": "register_avx", "m": 512, "n": 512, "k": 512, "ms": 6.66759998}, {"method": "threads", "m": 512, "n": 512, "k": 512, "ms": 63.7242}, {"method": "openmp", "m": 512, "n": 512, "k": 512, "ms": 63.1239}, {"method": "combined", "m": 512, "n": 512, "k": 512, "ms": 2.2823}, {"method": "blas", "m": 512, "n": 512, "k": 512, "ms": 1.63659998}, {"method": "dot", "m": 96, "n": 385, "k": 127, "ms": 5.24690002}, {"method": "rows", "m": 96, "n": 385, "k": 127, "ms": 6.4974}, {"method": "blocked", "m": 96, "n": 385, "k": 127, "ms": 0.843599992}, {"method": "packed", "m": 96, "n": 385, "k": 127, "ms": 0.633099989}, {"method": "sse", "m": 96, "n": 385, "k": 127, "ms": 1.09110001}, {"method": "avx", "m": 96, "n": 385, "k": 127, "ms": 0.717500021}, {"method": "avx512", "m": 96, "n": 385, "k": 127, "ms": 0.46890002}, {"method": "register_avx", "m": 96, "n": 385, "k": 127, "ms": 0.425700011}, {"method": "threads", "m": 96, "n": 385, "k": 127, "ms": 3.5923}, {"method": "openmp", "m": 96, "n": 385, "k": 127, "ms": 2.4879}, {"method": "combined", "m": 96, "n": 385, "k": 127, "ms": 0.134300004}, {"method": "blas", "m": 96, "n": 385, "k": 127, "ms": 0.134500006}], "notes": ["OpenBLAS 0.3.30 DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64, SkylakeX, 4 configured threads"], "name": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz"}, {"key": "intel", "label": "Intel OpenCL", "rows": [{"method": "direct", "m": 64, "n": 64, "k": 64, "ms": 0.993499998}, {"method": "tile", "m": 64, "n": 64, "k": 64, "ms": 1.0361}, {"method": "register_tile", "m": 64, "n": 64, "k": 64, "ms": 1.03469999}, {"method": "combined", "m": 64, "n": 64, "k": 64, "ms": 1.00330001}, {"method": "blas", "m": 64, "n": 64, "k": 64, "ms": 1.01000001}, {"method": "direct", "m": 256, "n": 256, "k": 256, "ms": 2.1478}, {"method": "tile", "m": 256, "n": 256, "k": 256, "ms": 1.70660001}, {"method": "register_tile", "m": 256, "n": 256, "k": 256, "ms": 1.49379999}, {"method": "combined", "m": 256, "n": 256, "k": 256, "ms": 1.5556}, {"method": "blas", "m": 256, "n": 256, "k": 256, "ms": 1.5289}, {"method": "direct", "m": 512, "n": 512, "k": 512, "ms": 7.912}, {"method": "tile", "m": 512, "n": 512, "k": 512, "ms": 5.645}, {"method": "register_tile", "m": 512, "n": 512, "k": 512, "ms": 4.07229998}, {"method": "combined", "m": 512, "n": 512, "k": 512, "ms": 3.69719998}, {"method": "blas", "m": 512, "n": 512, "k": 512, "ms": 4.0242}, {"method": "direct", "m": 96, "n": 385, "k": 127, "ms": 1.40489999}, {"method": "tile", "m": 96, "n": 385, "k": 127, "ms": 1.09020001}, {"method": "register_tile", "m": 96, "n": 385, "k": 127, "ms": 1.3035}, {"method": "combined", "m": 96, "n": 385, "k": 127, "ms": 1.03459999}, {"method": "blas", "m": 96, "n": 385, "k": 127, "ms": 1.27139999}], "notes": ["CLBlast 1.7.0, default tuning database, driver 30.0.100.9864, build options [ -D__has_builtin(x)=0 ]"], "name": "Intel(R) Iris(R) Plus Graphics"}, {"key": "nvidia", "label": "NVIDIA CUDA", "rows": [{"method": "direct", "m": 64, "n": 64, "k": 64, "ms": 0.177200011}, {"method": "tile", "m": 64, "n": 64, "k": 64, "ms": 0.172200002}, {"method": "register_tile", "m": 64, "n": 64, "k": 64, "ms": 0.170399988}, {"method": "prefetch", "m": 64, "n": 64, "k": 64, "ms": 0.170099986}, {"method": "combined", "m": 64, "n": 64, "k": 64, "ms": 0.167799997}, {"method": "blas", "m": 64, "n": 64, "k": 64, "ms": 0.188000005}, {"method": "direct", "m": 256, "n": 256, "k": 256, "ms": 1.18029999}, {"method": "tile", "m": 256, "n": 256, "k": 256, "ms": 0.889499992}, {"method": "register_tile", "m": 256, "n": 256, "k": 256, "ms": 0.641599996}, {"method": "prefetch", "m": 256, "n": 256, "k": 256, "ms": 0.532099977}, {"method": "combined", "m": 256, "n": 256, "k": 256, "ms": 0.512700004}, {"method": "blas", "m": 256, "n": 256, "k": 256, "ms": 0.487299985}, {"method": "direct", "m": 512, "n": 512, "k": 512, "ms": 7.3963}, {"method": "tile", "m": 512, "n": 512, "k": 512, "ms": 4.48969999}, {"method": "register_tile", "m": 512, "n": 512, "k": 512, "ms": 3.36859998}, {"method": "prefetch", "m": 512, "n": 512, "k": 512, "ms": 3.4164}, {"method": "combined", "m": 512, "n": 512, "k": 512, "ms": 2.93710001}, {"method": "blas", "m": 512, "n": 512, "k": 512, "ms": 2.5267}, {"method": "direct", "m": 96, "n": 385, "k": 127, "ms": 0.4205}, {"method": "tile", "m": 96, "n": 385, "k": 127, "ms": 0.350700022}, {"method": "register_tile", "m": 96, "n": 385, "k": 127, "ms": 0.322300009}, {"method": "prefetch", "m": 96, "n": 385, "k": 127, "ms": 0.325400004}, {"method": "combined", "m": 96, "n": 385, "k": 127, "ms": 0.321800006}, {"method": "blas", "m": 96, "n": 385, "k": 127, "ms": 0.318299979}], "notes": ["cuBLAS 120402, pedantic FP32 SGEMM"], "name": "NVIDIA GeForce MX330"}]
     </script>
     <script>
       /*
@@ -389,12 +390,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         document.querySelector("#measurements").textContent,
       );
       const labels = {
-        dot: "Dot product",
-        rows: "Row sweep",
-        threads: "Four workers",
-        direct: "One output / thread",
-        tile: "Shared tile",
+        dot: "Dot product", rows: "Row sweep", blocked: "Cache blocks", packed: "Packed B panel",
+        sse: "SSE · 4 lanes", avx: "AVX/FMA · 8 lanes", avx512: "AVX-512/FMA · 16 lanes",
+        register_avx: "Register tile · 4 × 16", threads: "Four workers", openmp: "OpenMP rows",
+        direct: "One output / thread", tile: "Shared tile", register_tile: "Register tile · 2 × 2",
+        prefetch: "Prefetch next tile", combined: "Combined",
       };
+      const libraries = { cpu: "OpenBLAS", intel: "CLBlast", nvidia: "cuBLAS" };
       const selector = document.querySelector("#workload");
       const shapeKey = (row) => [row.m, row.n, row.k].join(",");
       const shapes = new Map();
@@ -414,37 +416,38 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (text !== undefined) node.textContent = text;
         return node;
       }
+      // Each curve compares two implementations on the same device and at the same size.
       const comparisons = [
-        {
-          name: "Loop order",
-          before: "dot",
-          after: "rows",
-          description: "Row sweep compared with dot product on the CPU.",
-        },
-        {
-          name: "Threading",
-          before: "rows",
-          after: "threads",
-          description:
-            "Four workers compared with the same row sweep on one CPU thread.",
-        },
-        {
-          name: "GPU tiling",
-          before: "direct",
-          after: "tile",
-          description:
-            "Shared tiling compared with one output per thread, using each GPU’s own baseline.",
-        },
-      ];
+        ["Combined vs BLAS", "combined", "blas", "How much faster is the library than our combined kernel? Each line compares the two on one device."],
+        ["Loop order", "dot", "rows", "Move the shared dimension outside the column loop so each update walks a row of B."],
+        ["Cache blocking", "rows", "blocked", "Split a row sweep into patches that can stay in cache."],
+        ["Packing", "blocked", "packed", "Copy a B panel into contiguous storage before visiting its rows again."],
+        ["Four SIMD lanes", "rows", "sse", "Update four neighboring columns with explicit SSE instructions."],
+        ["Eight lanes and FMA", "sse", "avx", "Widen the vector from four floats to eight and fuse the multiply and add."],
+        ["Sixteen lanes", "avx", "avx512", "Double the SIMD width while retaining fused multiply-add."],
+        ["CPU register tiling", "avx", "register_avx", "Keep four rows of sixteen output sums in registers across the reduction."],
+        ["Threading", "rows", "threads", "Divide the same row sweep among four workers."],
+        ["OpenMP rows", "rows", "openmp", "Give independent output rows to a four-thread OpenMP team."],
+        ["GPU tiling", "direct", "tile", "Let neighboring threads share the inputs needed for a patch of output."],
+        ["GPU register tiling", "tile", "register_tile", "Give each thread four outputs so a single input can feed two sums."],
+        ["CUDA prefetch", "register_tile", "prefetch", "Fetch the next tile before doing arithmetic on the current one."],
+        ["CPU combined", "rows", "combined", "Compare the shape-aware CPU kernel with a single row sweep."],
+        ["GPU combined", "direct", "combined", "Compare the shape-aware GPU kernel with one output per thread."],
+      ].map(([name, before, after, description]) => ({ name, before, after, description }));
+      for (const d of devices) {
+        for (const note of d.notes || []) {
+          document.querySelector("#notes").append(element("p", "", d.label + " · " + note));
+        }
+      }
       const colors = { cpu: "#286754", intel: "#665293", nvidia: "#a35027" };
       const compare = document.querySelector("#comparison");
       for (const c of comparisons) {
-        if (devices.some((d) => d.rows.some((r) => r.method === c.after)))
-          compare.add(new Option(c.name, c.after));
+        if (devices.some((d) => [c.before, c.after].every((m) => d.rows.some((r) => r.method === m))))
+          compare.add(new Option(c.name, c.name));
       }
       let trend;
       function drawTrend() {
-        const c = comparisons.find((item) => item.after === compare.value);
+        const c = comparisons.find((item) => item.name === compare.value);
         document.querySelector("#comparison-description").textContent =
           c.description +
           " Above 1× means faster. At 1× both take the same time.";
@@ -580,7 +583,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             track.setAttribute("aria-hidden", "true");
             track.append(bar);
             row.append(
-              element("span", "", labels[r.method]),
+              element("span", "", r.method === "blas" ? libraries[d.key] : labels[r.method]),
               track,
               element("span", "time", Number(r.ms.toPrecision(3)) + " ms"),
             );

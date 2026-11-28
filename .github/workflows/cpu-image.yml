@@ -1,0 +1,46 @@
+name: CPU image
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to GHCR
+        type: boolean
+        default: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-docker-action@v5
+        with:
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
+      - uses: docker/setup-qemu-action@v4
+      - name: Build the CPU image
+        run: docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --load -t matmul-cpu:1 .
+      - name: Run the kit on each architecture
+        run: |
+          for platform in amd64 arm64; do
+            mkdir -p "results/$platform"
+            docker run --pull=never --platform "linux/$platform" --rm -v "$PWD/results/$platform:/out" matmul-cpu:1
+            test -s "results/$platform/report.html"
+          done
+      - name: Save the loadable archive
+        run: docker image save -o matmul-cpu.tar matmul-cpu:1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matmul-cpu
+          path: matmul-cpu.tar
+          compression-level: 0
+      - name: Publish the tested image
+        if: inputs.publish
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/matmul-cpu:1"
+          docker tag matmul-cpu:1 "$image"
+          docker push "$image"

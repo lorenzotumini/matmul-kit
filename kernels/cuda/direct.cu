@@ -6,10 +6,13 @@ enum { tile = 16 };
 __global__ void direct(Shape s, const float *a, const float *b, float *c) {
     int row = blockIdx.y * blockDim.y + threadIdx.y;
     int col = blockIdx.x * blockDim.x + threadIdx.x;
-    if (row >= s.m || col >= s.n) return;
+    if (row >= s.m || col >= s.n) {
+        return;
+    }
     float sum = 0;
-    for (int p = 0; p < s.k; ++p)
+    for (int p = 0; p < s.k; ++p) {
         sum += a[row * s.k + p] * b[p * s.n + col];
+    }
     c[row * s.n + col] = sum;
 }
 

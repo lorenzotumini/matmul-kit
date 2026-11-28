@@ -60,6 +60,8 @@ def collect(key, built):
             entry["name"] = cpu_name() if key == "cpu" else fields[1]
             if key == "cpu" and os.getenv("MATMUL_CONTAINER"):
                 entry["name"] += " · Linux container"
+        elif fields[0] == "note" and len(fields) == 2:
+            entry.setdefault("notes", []).append(fields[1])
         elif fields[0] == "result" and len(fields) == 6:
             _, method, m, n, k, elapsed = fields
             ms = float(elapsed)

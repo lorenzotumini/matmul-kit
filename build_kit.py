@@ -1,5 +1,6 @@
 """Build the workers. Optionally package a Windows x64 download."""
 import argparse
+import hashlib
 import importlib.metadata
 import os
 from pathlib import Path
@@ -7,16 +8,43 @@ import platform
 import shutil
 import subprocess
 import sys
+from urllib.request import urlopen
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
 
 
-def build_workers(gpus, arch):
+def windows_openblas():
+    """Get the LP64 import library, headers, and matching redistributable DLL."""
+    version = "0.3.30"
+    archive = BUILD / f"OpenBLAS-{version}-x64.zip"
+    root = BUILD / f"OpenBLAS-{version}"
+    expected = "8b04387766efc05c627e26d24797ec0d4ed4c105ec14fa7400aa84a02db22b66"
+    BUILD.mkdir(exist_ok=True)
+    if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+        url = f"https://github.com/OpenMathLib/OpenBLAS/releases/download/v{version}/{archive.name}"
+        print(f"Downloading OpenBLAS {version} for Windows x64...", flush=True)
+        with urlopen(url, timeout=120) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise RuntimeError("OpenBLAS download failed its SHA-256 check.")
+        archive.write_bytes(data)
+    with ZipFile(archive) as bundle:
+        for member in ("include/cblas.h", "include/openblas_config.h",
+                       "lib/libopenblas.lib", "bin/libopenblas.dll"):
+            bundle.extract(member, root)
+    return root
+
+
+def build_workers(gpus, arch, package_build):
     options = ["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
     if os.name == "nt":
-        options += ["-DCMAKE_C_COMPILER=clang-cl"]
+        if platform.machine().lower() not in {"amd64", "x86_64"}:
+            raise RuntimeError("The Windows builder targets x64. Use Docker for a portable CPU build.")
+        blas = windows_openblas()
+        options += ["-DCMAKE_C_COMPILER=clang-cl", f"-DKIT_CBLAS_INCLUDE={blas / 'include'}",
+                    f"-DKIT_OPENBLAS_LIB={blas / 'lib/libopenblas.lib'}"]
         if gpus and not os.getenv("CUDAHOSTCXX"):
             finder = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
             install = subprocess.check_output([
@@ -30,15 +58,30 @@ def build_workers(gpus, arch):
             options.append(f"-DCMAKE_CUDA_HOST_COMPILER={hosts[-1]}")
     enabled = "ON" if gpus else "OFF"
     options += [f"-DKIT_CUDA={enabled}", f"-DKIT_OPENCL={enabled}"]
+    options.append("-DKIT_REQUIRE_LIBRARIES=" + ("ON" if package_build else "OFF"))
+    if package_build:
+        options.append("-DKIT_CLBLAST=ON")
     if gpus:
         options.append(f"-DCMAKE_CUDA_ARCHITECTURES={arch}")
     subprocess.run(options, check=True)
-    subprocess.run(["cmake", "--build", "build", "--parallel"], check=True)
+    subprocess.run(["cmake", "--build", "build", "--parallel", "4"], check=True)
+    if os.name == "nt":
+        runtime = BUILD / "bin"
+        shutil.copy2(blas / "bin/libopenblas.dll", runtime)
+        omp = Path(shutil.which("clang-cl")).with_name("libomp.dll")
+        if omp.is_file() or package_build:
+            shutil.copy2(omp, runtime)
+        if gpus:
+            cuda = Path(os.environ["CUDA_PATH"]) / "bin"
+            for pattern in ("cublas64_*.dll", "cublasLt64_*.dll"):
+                matches = list(cuda.glob(pattern))
+                if len(matches) != 1:
+                    raise RuntimeError(f"Expected one {pattern} in {cuda} for the CUDA worker.")
+                shutil.copy2(matches[0], runtime)
+
 
 
 def package():
-    if sys.platform != "win32" or platform.machine().lower() not in {"amd64", "x86_64"}:
-        raise RuntimeError("The download targets Windows x64.")
     release = ROOT / "dist"
     release.mkdir(exist_ok=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile",
@@ -57,12 +100,17 @@ def package():
         add(preview, "example.html")
         for name in ("README.md", "LICENSE", "report.template.html"):
             add(ROOT / name, name)
-        for folder in ("kernels", "vendor", "native", "docs"):
+        for folder in ("kernels", "experiments", "vendor", "native", "docs"):
             for file in sorted((ROOT / folder).rglob("*")):
                 if file.is_file():
                     add(file, file.relative_to(ROOT).as_posix())
         for name in ("cpu.exe", "intel.exe", "nvidia.exe", "workers.txt"):
             add(BUILD / "bin" / name, "bin/" + name)
+        for name in ("libopenblas.dll", "libomp.dll"):
+            add(BUILD / "bin" / name, "bin/" + name)
+        for file in (Path(os.environ["CUDA_PATH"]) / "bin").glob("cublas*64_*.dll"):
+            add(BUILD / "bin" / file.name, "bin/" + file.name)
+        add(BUILD / "_deps/matmul_clblast-src/LICENSE", "licenses/CLBlast.txt")
         add(Path(sys.base_prefix) / "LICENSE.txt", "licenses/Python.txt")
         dist = importlib.metadata.distribution("PyInstaller")
         license_file = next(f for f in dist.files if f.name == "COPYING.txt")
@@ -78,8 +126,10 @@ def main():
     parser.add_argument("--package", action="store_true", help="Build all workers and the standalone Windows ZIP")
     parser.add_argument("--cuda-arch", default="61", help="CMake CUDA architectures (default: 61 for the MX330)")
     args = parser.parse_args()
+    if args.package and sys.platform != "win32":
+        parser.error("The ZIP is built on Windows x64. Use the Dockerfile for a CPU image.")
     os.chdir(ROOT)
-    build_workers(args.gpus or args.package, args.cuda_arch)
+    build_workers(args.gpus or args.package, args.cuda_arch, args.package)
     if args.package:
         package()
 

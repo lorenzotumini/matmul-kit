@@ -11,15 +11,22 @@ __global__ void tiled(Shape s, const float *a, const float *b, float *c) {
     float sum = 0;
 
     for (int p = 0; p < s.k; p += tile) {
+        // Each thread brings one entry from each matrix into the shared patch.
         a_tile[y][x] = row < s.m && p + x < s.k ? a[row * s.k + p + x] : 0;
         b_tile[y][x] = p + y < s.k && col < s.n ? b[(p + y) * s.n + col] : 0;
         __syncthreads();
-        for (int i = 0; i < tile; ++i)
+
+        // The row of A and column of B are now available to every neighbor.
+        for (int i = 0; i < tile; ++i) {
             sum += a_tile[y][i] * b_tile[i][x];
+        }
+
         // All readers must finish before any thread replaces its inputs.
         __syncthreads();
     }
-    if (row < s.m && col < s.n) c[row * s.n + col] = sum;
+    if (row < s.m && col < s.n) {
+        c[row * s.n + col] = sum;
+    }
 }
 
 extern "C" void launch_tile(Shape s, const float *a, const float *b, float *c) {

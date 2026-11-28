@@ -1,4 +1,5 @@
 **
+!LICENSE
 !CMakeLists.txt
 !native/
 !native/**
@@ -9,3 +10,5 @@
 !report.template.html
 !vendor/
 !vendor/**
+!cmake/
+!cmake/**

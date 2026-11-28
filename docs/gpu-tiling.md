@@ -20,6 +20,25 @@ Pick `a_tile[2][5]`. Every thread with `y = 2` uses that value when `i = 5`, eac
 | One output per thread | [direct.cu](../kernels/cuda/direct.cu) | [direct.cl](../kernels/opencl/direct.cl) |
 | Reuse a shared tile | [tile.cu](../kernels/cuda/tile.cu) | [tile.cl](../kernels/opencl/tile.cl) |
 
+## Give one thread four answers
+
+The group has 256 threads. Can it produce a 32 × 32 output tile? Yes, if each thread takes four outputs. Give one thread two neighboring rows and two neighboring columns. At each depth step it can make four updates from just two A values and two B values.
+
+~~~c
+sum00 += a0 * b0;
+sum01 += a0 * b1;
+sum10 += a1 * b0;
+sum11 += a1 * b1;
+~~~
+
+The group still advances 16 positions along K. It now needs a 32 × 16 patch of A and a 16 × 32 patch of B. Each patch contains 512 values, so each of the 256 threads brings in two values per input. The coordinates a thread *loads* and the outputs it *owns* serve different purposes. Near an edge, each of its four final stores needs its own bounds check. [CUDA register tile](../kernels/cuda/register_tile.cu) · [OpenCL register tile](../kernels/opencl/register_tile.cl)
+
+## Fetch the next tile early
+
+Follow the two barriers in the CUDA register tile. The current inputs are still being read, but each thread already knows where its next inputs live. It can request them now, hold them in private registers, and publish them to shared memory once every reader is finished. This keeps the same 2 × 2 ownership and arithmetic. The load schedule changes. More live registers have a cost, so compare **CUDA prefetch** with the register-tiled baseline in the report. [Prefetch](../kernels/cuda/prefetch.cu)
+
+A side experiment changes ownership instead. The second output column is sixteen positions away from the first, letting neighboring lanes write neighboring columns in the same store. That historical kernel is available to read alongside the timed progression. [CUDA ownership experiment](../experiments/cuda_coalesced.cu)
+
 ## Read the tiling curves
 
 Select **GPU tiling** in the report. For each point, divide the direct kernel’s full-call time by the tiled kernel’s full-call time **on the same device**. A point at 0.8× means the tiled call took 1.25 times as long. A point at 2× means it finished in half the time. The two GPUs can land on different sides of the equal-time line at the same size.

@@ -43,4 +43,6 @@ Creating and joining the threads costs time. In the report, switch from the smal
 
 In **Speedup as matrices grow**, choose **Threading**. A point at 2× means the four workers completed the same multiply in half the time of one worker. Try **Loop order** to see a different comparison on the same three square sizes.
 
-Next, follow one output and its neighbors onto a GPU. [Sharing a tile](gpu-tiling.md)
+OpenMP offers a shorter spelling. A parallel loop assigns output rows to four workers, each calling the same row sweep. The OpenMP runtime can reuse its team across calls. Compare **OpenMP rows** with **Threading** to see how the cost of dividing up a small job changes. [OpenMP row loop](../kernels/cpu/openmp.c)
+
+What happens when a row sweep outgrows the cache? [How many times can we use one load?](cpu-reuse.md)

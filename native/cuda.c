@@ -7,6 +7,12 @@ typedef void (*Launch)(Shape, const float *, const float *, float *);
 void launch_direct(Shape s, const float *a, const float *b, float *c);
 void launch_tile(Shape s, const float *a, const float *b, float *c);
 
+void prepare_cublas(void);
+void launch_register_tile(Shape s, const float *a, const float *b, float *c);
+void launch_prefetch(Shape s, const float *a, const float *b, float *c);
+void launch_combined(Shape s, const float *a, const float *b, float *c);
+void launch_blas(Shape s, const float *a, const float *b, float *c);
+
 static void check(cudaError_t status) {
     if (status != cudaSuccess) {
         fprintf(stderr, "CUDA: %s\n", cudaGetErrorString(status));
@@ -40,6 +46,22 @@ static void tile(Shape s, const float *a, const float *b, float *c) {
     multiply(launch_tile, s, a, b, c);
 }
 
+static void register_tile(Shape s, const float *a, const float *b, float *c) {
+    multiply(launch_register_tile, s, a, b, c);
+}
+
+static void prefetch(Shape s, const float *a, const float *b, float *c) {
+    multiply(launch_prefetch, s, a, b, c);
+}
+
+static void combined(Shape s, const float *a, const float *b, float *c) {
+    multiply(launch_combined, s, a, b, c);
+}
+
+static void blas(Shape s, const float *a, const float *b, float *c) {
+    multiply(launch_blas, s, a, b, c);
+}
+
 int main(void) {
     int count = 0;
     cudaError_t status = cudaGetDeviceCount(&count);
@@ -51,7 +73,10 @@ int main(void) {
     check(status);
     struct cudaDeviceProp device;
     check(cudaGetDeviceProperties(&device, 0));
-    const Method methods[] = {{"direct", direct}, {"tile", tile}};
-    run_experiments(device.name, methods, 2);
+    prepare_cublas();
+    const Method methods[] = {
+        {"direct", direct},     {"tile", tile},         {"register_tile", register_tile},
+        {"prefetch", prefetch}, {"combined", combined}, {"blas", blas}};
+    run_experiments(device.name, methods, sizeof methods / sizeof methods[0]);
     return 0;
 }
