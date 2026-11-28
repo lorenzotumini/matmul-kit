@@ -188,7 +188,17 @@ static void multiply(Variant variant, Shape s, const float *a, const float *b, f
     check(clEnqueueWriteBuffer(queue, right, CL_TRUE, 0, b_bytes, b, 0, NULL, NULL), "upload B");
     uint32_t nan = UINT32_MAX;
     check(clEnqueueFillBuffer(queue, out, &nan, sizeof nan, 0, c_bytes, 0, NULL, NULL), "clear C");
+    cl_event start, stop;
+    check(clEnqueueMarkerWithWaitList(queue, 0, NULL, &start), "start marker");
     dispatch(variant, s, left, right, out);
+    check(clEnqueueMarkerWithWaitList(queue, 0, NULL, &stop), "stop marker");
+    check(clWaitForEvents(1, &stop), "wait for computation");
+    cl_ulong start_time, stop_time;
+    check(clGetEventProfilingInfo(start, CL_PROFILING_COMMAND_END, sizeof start_time, &start_time, NULL), "start time");
+    check(clGetEventProfilingInfo(stop, CL_PROFILING_COMMAND_END, sizeof stop_time, &stop_time, NULL), "stop time");
+    device_elapsed_ms = (stop_time - start_time) * 1e-6;
+    clReleaseEvent(start);
+    clReleaseEvent(stop);
     // A blocking read on this in-order queue waits for all library kernels, including
     // postprocessing.
     check(clEnqueueReadBuffer(queue, out, CL_TRUE, 0, c_bytes, c, 0, NULL, NULL), "read C");
@@ -228,7 +238,7 @@ int main(void) {
     cl_int status;
     context = clCreateContext(NULL, 1, &device, NULL, NULL, &status);
     check(status, "create context");
-    queue = clCreateCommandQueue(context, device, 0, &status);
+    queue = clCreateCommandQueue(context, device, CL_QUEUE_PROFILING_ENABLE, &status);
     check(status, "create queue");
     size_t length;
     check(clGetDeviceInfo(device, CL_DEVICE_NAME, 0, NULL, &length), "GPU name length");

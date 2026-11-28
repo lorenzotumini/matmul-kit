@@ -62,12 +62,15 @@ def collect(key, built):
                 entry["name"] += " · Linux container"
         elif fields[0] == "note" and len(fields) == 2:
             entry.setdefault("notes", []).append(fields[1])
-        elif fields[0] == "result" and len(fields) == 6:
-            _, method, m, n, k, elapsed = fields
+        elif fields[0] == "result" and len(fields) == 7:
+            _, method, m, n, k, elapsed, compute = fields
             ms = float(elapsed)
             if not math.isfinite(ms) or ms <= 0:
                 raise ValueError(f"Invalid time from {key}: {elapsed}")
-            entry["rows"].append(dict(method=method, m=int(m), n=int(n), k=int(k), ms=ms))
+            compute_ms = float(compute)
+            if not math.isfinite(compute_ms) or compute_ms < 0 or (key != "cpu" and compute_ms == 0):
+                raise ValueError(f"Invalid compute time from {key}: {compute}")
+            entry["rows"].append(dict(method=method, m=int(m), n=int(n), k=int(k), ms=ms, compute_ms=compute_ms or None))
         else:
             raise ValueError(f"Unexpected output from {key}: {line}")
     if not entry["rows"] or "name" not in entry:

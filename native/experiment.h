@@ -12,5 +12,6 @@ typedef struct {
 } Method;
 
 void run_experiments(const char *device, const Method *methods, size_t count);
+extern double device_elapsed_ms;
 void *allocate(size_t bytes);
 #endif

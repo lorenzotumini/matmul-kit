@@ -219,7 +219,7 @@
         margin-top: 8px;
         max-width: 80ch;
       }
-      .notes {
+      .measurement-detail { margin: -2px 0 8px; padding-left: 1em; color: var(--muted); font-size: 0.78rem; }\n      .notes {
         border-top: 1px solid var(--rule);
         padding: 20px 0 30px;
       }
@@ -349,7 +349,7 @@
           GPU calls include allocating buffers, copying inputs, filling output,
           execution, readback and cleanup. Creating the context and compiling
           kernels happen before sampling. The four-worker CPU call includes
-          creating and joining its threads.
+          creating and joining its threads. GPU compute times use device events around the complete operation, including library preprocessing and postprocessing. Event creation, synchronization and profiling add overhead to the full-call time. GFLOPS is 2 × M × N × K divided by elapsed time.
         </p>
       </details>
     </main>
@@ -563,7 +563,12 @@
               track,
               element("span", "time", Number(r.ms.toPrecision(3)) + " ms"),
             );
-            section.append(row);
+            const detail = element("div", "measurement-detail");
+            const throughput = (ms) => (2 * r.m * r.n * r.k / (ms * 1e6)).toPrecision(3);
+            detail.textContent = "Full call · " + throughput(r.ms) + " GFLOPS" +
+              (r.compute_ms ? "   |   GPU compute · " + Number(r.compute_ms.toPrecision(3)) +
+                " ms · " + throughput(r.compute_ms) + " GFLOPS" : "");
+            section.append(row, detail);
           }
           chart.append(section);
         }

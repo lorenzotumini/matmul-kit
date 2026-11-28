@@ -32,7 +32,18 @@ static void multiply(Launch launch, Shape s, const float *a, const float *b, flo
     check(cudaMemcpy(left, a, a_bytes, cudaMemcpyHostToDevice));
     check(cudaMemcpy(right, b, b_bytes, cudaMemcpyHostToDevice));
     check(cudaMemset(out, 0xff, c_bytes));
+    cudaEvent_t start, stop;
+    check(cudaEventCreate(&start));
+    check(cudaEventCreate(&stop));
+    check(cudaEventRecord(start, 0));
     launch(s, left, right, out);
+    check(cudaEventRecord(stop, 0));
+    check(cudaEventSynchronize(stop));
+    float elapsed;
+    check(cudaEventElapsedTime(&elapsed, start, stop));
+    device_elapsed_ms = elapsed;
+    check(cudaEventDestroy(start));
+    check(cudaEventDestroy(stop));
     check(cudaGetLastError());
     check(cudaMemcpy(c, out, c_bytes, cudaMemcpyDeviceToHost));
     check(cudaFree(out));
