@@ -30,7 +30,7 @@ The image contains both architectures. x86 SIMD kernels appear when the CPU and 
 
 ## Follow the experiments
 
-Each technique has its own file in [kernels](kernels/). The [native workers](native/) handle allocations, timing and validation. Full-call times include the journey to and from GPU memory; GPU compute times use device events around the operation. **Combined vs BLAS** compares each device’s own combined kernel with its library using the timing scope of the selected tab.
+Start with the [optimization guide](docs/README.md) for a step-by-step walkthrough of the CPU, CUDA, and OpenCL techniques. Each technique has its own file in [kernels](kernels/). The [native workers](native/) handle allocations, timing and validation. Full-call times include the journey to and from GPU memory; GPU compute times use device events around the operation. **Combined vs BLAS** compares each device’s own combined kernel with its library using the timing scope of the selected tab.
 
 ## Explore the dashboard
 
