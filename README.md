@@ -1,6 +1,9 @@
 # Matmul experiment kit
 
-How many ways can you multiply the same two matrices? Start with a dot product on one CPU thread. Change the order of two loops, give neighboring GPU threads a tile to share, then see how close the handwritten kernels get to a BLAS library on the same device.
+Compare matrix multiplication techniques on the CPU, Intel integrated graphics, and NVIDIA CUDA.
+
+![Dark dashboard showing CPU, Intel OpenCL, and NVIDIA CUDA results from the bundled laptop run at 256 × 256 × 256](docs/images/dashboard-compute.png)
+
 
 The Streamlit dashboard compares techniques and hardware using a completed run. The included `example.json` contains a laptop run to explore before running the benchmarks yourself.
 
@@ -27,14 +30,7 @@ The image contains both architectures. x86 SIMD kernels appear when the CPU and 
 
 ## Follow the experiments
 
-| Article | What to look for |
-| --- | --- |
-| [One row, several ways to compute it](docs/cpu-rows.md) | Follow one output through a dot product, a row sweep, and two ways of sharing rows across CPU threads. |
-| [How many times can we use one load?](docs/cpu-reuse.md) | Walk through cache blocking, packing, explicit SIMD and FMA, then keep a 4 × 16 output patch in registers. |
-| [Sharing a tile on a GPU](docs/gpu-tiling.md) | Follow the same tile in CUDA and OpenCL. Give each thread four outputs, then change when the next tile is fetched. |
-| [What would you actually run?](docs/combined-and-blas.md) | Trace a 256 × 256 multiply through all three combined kernels and compare each with OpenBLAS, CLBlast, or cuBLAS. |
-
-Each technique has its own file in [kernels](kernels/). The [native workers](native/) handle allocations, timing and validation. Full-call times include the journey to and from GPU memory; GPU compute times use device events around the operation. **Combined vs BLAS** compares each device’s own combined kernel with its library using the timing scope of the selected tab. A library point at 2× means it took half the time.
+Each technique has its own file in [kernels](kernels/). The [native workers](native/) handle allocations, timing and validation. Full-call times include the journey to and from GPU memory; GPU compute times use device events around the operation. **Combined vs BLAS** compares each device’s own combined kernel with its library using the timing scope of the selected tab.
 
 ## Explore the dashboard
 
