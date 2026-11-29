@@ -13,9 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libopenblas0-pt
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /kit
 COPY --from=build /kit/build/bin build/bin
-COPY kit.py report.template.html LICENSE ./
+COPY kit.py LICENSE ./
 COPY kernels/cpu/ kernels/cpu/
-COPY vendor/ vendor/
 ENV MATMUL_CONTAINER=1
 RUN mkdir /out
-CMD ["sh", "-c", "python kit.py --device cpu --no-open --output /out/report.html && chmod a+r /out/report.html"]
+CMD ["sh", "-c", "python kit.py --device cpu --output /out/report.json && chmod a+r /out/report.json"]

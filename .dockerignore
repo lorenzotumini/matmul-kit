@@ -7,8 +7,5 @@
 !kernels/cpu/
 !kernels/cpu/**
 !kit.py
-!report.template.html
-!vendor/
-!vendor/**
 !cmake/
 !cmake/**

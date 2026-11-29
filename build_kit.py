@@ -89,18 +89,15 @@ def package():
                     "--distpath", str(BUILD / "launcher"), "--specpath", str(BUILD),
                     str(ROOT / "kit.py")], check=True)
     # Ship a real laptop run even when packaging on a machine without GPUs.
-    preview = release / "example.html"
-    shutil.copyfile(ROOT / "example.html", preview)
     archive = release / "matmul-kit-windows-x64.zip"
     temp = archive.with_suffix(".tmp")
     with ZipFile(temp, "w", compression=ZIP_DEFLATED) as bundle:
         def add(file, name):
             bundle.write(file, "Matmul Kit/" + name)
         add(BUILD / "launcher/Run Matmul.exe", "Run Matmul.exe")
-        add(preview, "example.html")
-        for name in ("README.md", "LICENSE", "report.template.html"):
+        for name in ("README.md", "LICENSE", "example.json", "dashboard.py", "requirements-dashboard.txt"):
             add(ROOT / name, name)
-        for folder in ("kernels", "vendor", "native", "docs"):
+        for folder in ("kernels", "native", "docs"):
             for file in sorted((ROOT / folder).rglob("*")):
                 if file.is_file():
                     add(file, file.relative_to(ROOT).as_posix())
@@ -111,6 +108,20 @@ def package():
         for file in (Path(os.environ["CUDA_PATH"]) / "bin").glob("cublas*64_*.dll"):
             add(BUILD / "bin" / file.name, "bin/" + file.name)
         add(BUILD / "_deps/matmul_clblast-src/LICENSE", "licenses/CLBlast.txt")
+        # Keep third-party notices in the binary distribution without vendoring
+        # the files in the source tree. Verify the downloaded copies.
+        notices = (
+            ("OpenBLAS.txt", "https://raw.githubusercontent.com/OpenMathLib/OpenBLAS/v0.3.30/LICENSE",
+             "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"),
+            ("LLVM-OpenMP.txt", "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.3/LICENSE.TXT",
+             "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"),
+        )
+        for name, url, expected in notices:
+            with urlopen(url, timeout=30) as response:
+                notice = response.read()
+            if hashlib.sha256(notice).hexdigest() != expected:
+                raise RuntimeError(f"License download failed its SHA-256 check: {name}")
+            bundle.writestr("Matmul Kit/licenses/" + name, notice)
         add(Path(sys.base_prefix) / "LICENSE.txt", "licenses/Python.txt")
         dist = importlib.metadata.distribution("PyInstaller")
         license_file = next(f for f in dist.files if f.name == "COPYING.txt")

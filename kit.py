@@ -1,4 +1,4 @@
-"""Run the native workers and write an offline report. Requires Python 3.10+."""
+"""Run the native workers and save dashboard results. Requires Python 3.10+."""
 import argparse
 import ctypes
 import json
@@ -9,7 +9,6 @@ import platform
 import subprocess
 import sys
 import tempfile
-import webbrowser
 
 PACKAGED = getattr(sys, "frozen", False)
 ROOT = Path(sys.executable if PACKAGED else __file__).resolve().parent
@@ -78,20 +77,12 @@ def collect(key, built):
     return entry
 
 
-def write_report(devices, output):
-    # The file can be shared on its own. Escape '<' inside inert script data.
-    data = json.dumps(devices, allow_nan=False).replace("<", r"\u003c")
-    template = (ROOT / "report.template.html").read_text(encoding="utf-8")
-    chartjs = ROOT / "vendor/chartjs"
-    library = (chartjs / "chart.umd.min.js").read_text(encoding="utf-8")
-    license_text = (chartjs / "LICENSE.md").read_text(encoding="utf-8")
-    report = template.replace("/* KIT_CHART_JS */", f"/*\n{license_text}\n*/\n{library}")
-    report = report.replace("<!-- KIT_DATA -->", data)
+def write_results(devices, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as tmp:
         path = Path(tmp.name)
     try:
-        path.write_text(report, encoding="utf-8")
+        path.write_text(json.dumps({"version": 1, "devices": devices}, indent=2, allow_nan=False), encoding="utf-8")
         path.replace(output)
     finally:
         path.unlink(missing_ok=True)
@@ -100,8 +91,7 @@ def write_report(devices, output):
 def main():
     args = argparse.ArgumentParser(description="Compare matrix multiplication techniques on this machine.")
     args.add_argument("--device", choices=["all", *DEVICES], default="all")
-    args.add_argument("--output", type=Path, default=ROOT / "report.html")
-    args.add_argument("--no-open", action="store_true", help="Save the report without opening a browser")
+    args.add_argument("--output", type=Path, default=ROOT / "report.json", help="Path to the results JSON")
     options = args.parse_args()
     manifest = BIN / "workers.txt"
     if not manifest.is_file():
@@ -114,10 +104,9 @@ def main():
     if not any(device["rows"] for device in devices):
         raise RuntimeError("No selected device could run.")
     output = options.output.resolve()
-    write_report(devices, output)
+    write_results(devices, output)
     print(f"Saved {output}")
-    if not options.no_open:
-        webbrowser.open(output.as_uri())
+    print("Open the results with the Streamlit dashboard; see README.md.")
 
 
 if __name__ == "__main__":

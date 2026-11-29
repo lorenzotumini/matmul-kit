@@ -1,0 +1,803 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "key": "cpu",
+      "label": "CPU",
+      "rows": [
+        {
+          "method": "dot",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.808799989,
+          "compute_ms": null
+        },
+        {
+          "method": "rows",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.980599987,
+          "compute_ms": null
+        },
+        {
+          "method": "blocked",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.112999987,
+          "compute_ms": null
+        },
+        {
+          "method": "packed",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.0931999821,
+          "compute_ms": null
+        },
+        {
+          "method": "sse",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.113199989,
+          "compute_ms": null
+        },
+        {
+          "method": "avx",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.0902999891,
+          "compute_ms": null
+        },
+        {
+          "method": "avx512",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.0850999786,
+          "compute_ms": null
+        },
+        {
+          "method": "register_avx",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.019900006,
+          "compute_ms": null
+        },
+        {
+          "method": "threads",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 1.63800002,
+          "compute_ms": null
+        },
+        {
+          "method": "openmp",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.495999993,
+          "compute_ms": null
+        },
+        {
+          "method": "combined",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.0243000104,
+          "compute_ms": null
+        },
+        {
+          "method": "blas",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.0176999893,
+          "compute_ms": null
+        },
+        {
+          "method": "dot",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 58.9282,
+          "compute_ms": null
+        },
+        {
+          "method": "rows",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 71.322,
+          "compute_ms": null
+        },
+        {
+          "method": "blocked",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 9.12480001,
+          "compute_ms": null
+        },
+        {
+          "method": "packed",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 9.08420002,
+          "compute_ms": null
+        },
+        {
+          "method": "sse",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 11.5653,
+          "compute_ms": null
+        },
+        {
+          "method": "avx",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 7.1476,
+          "compute_ms": null
+        },
+        {
+          "method": "avx512",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 2.741,
+          "compute_ms": null
+        },
+        {
+          "method": "register_avx",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 1.9376,
+          "compute_ms": null
+        },
+        {
+          "method": "threads",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 28.1996,
+          "compute_ms": null
+        },
+        {
+          "method": "openmp",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 26.885,
+          "compute_ms": null
+        },
+        {
+          "method": "combined",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.88159999,
+          "compute_ms": null
+        },
+        {
+          "method": "blas",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.866399991,
+          "compute_ms": null
+        },
+        {
+          "method": "dot",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 764.8176,
+          "compute_ms": null
+        },
+        {
+          "method": "rows",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 531.4148,
+          "compute_ms": null
+        },
+        {
+          "method": "blocked",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 59.2369,
+          "compute_ms": null
+        },
+        {
+          "method": "packed",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 62.1422,
+          "compute_ms": null
+        },
+        {
+          "method": "sse",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 67.0035,
+          "compute_ms": null
+        },
+        {
+          "method": "avx",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 55.1751,
+          "compute_ms": null
+        },
+        {
+          "method": "avx512",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 36.5713,
+          "compute_ms": null
+        },
+        {
+          "method": "register_avx",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 19.635,
+          "compute_ms": null
+        },
+        {
+          "method": "threads",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 164.3319,
+          "compute_ms": null
+        },
+        {
+          "method": "openmp",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 175.8327,
+          "compute_ms": null
+        },
+        {
+          "method": "combined",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 6.88100001,
+          "compute_ms": null
+        },
+        {
+          "method": "blas",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 4.96799999,
+          "compute_ms": null
+        },
+        {
+          "method": "dot",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 14.0272,
+          "compute_ms": null
+        },
+        {
+          "method": "rows",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 16.2719,
+          "compute_ms": null
+        },
+        {
+          "method": "blocked",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 3.29200001,
+          "compute_ms": null
+        },
+        {
+          "method": "packed",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 2.82709999,
+          "compute_ms": null
+        },
+        {
+          "method": "sse",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 2.35729999,
+          "compute_ms": null
+        },
+        {
+          "method": "avx",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 1.69900001,
+          "compute_ms": null
+        },
+        {
+          "method": "avx512",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 1.2456,
+          "compute_ms": null
+        },
+        {
+          "method": "register_avx",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.416399998,
+          "compute_ms": null
+        },
+        {
+          "method": "threads",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 9.62900001,
+          "compute_ms": null
+        },
+        {
+          "method": "openmp",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 7.4995,
+          "compute_ms": null
+        },
+        {
+          "method": "combined",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.650600006,
+          "compute_ms": null
+        },
+        {
+          "method": "blas",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.403999991,
+          "compute_ms": null
+        }
+      ],
+      "notes": [
+        "OpenBLAS 0.3.30 DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64, SkylakeX, 4 configured threads"
+      ],
+      "name": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz"
+    },
+    {
+      "key": "intel",
+      "label": "Intel OpenCL",
+      "rows": [
+        {
+          "method": "direct",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 3.41910002,
+          "compute_ms": 0.071416
+        },
+        {
+          "method": "tile",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 3.19069999,
+          "compute_ms": 0.040885
+        },
+        {
+          "method": "register_tile",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 3.53439999,
+          "compute_ms": 0.106021
+        },
+        {
+          "method": "combined",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 3.68389999,
+          "compute_ms": 0.090804
+        },
+        {
+          "method": "blas",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 2.96060002,
+          "compute_ms": 0.132465
+        },
+        {
+          "method": "direct",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 4.98949998,
+          "compute_ms": 1.156328
+        },
+        {
+          "method": "tile",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 4.20729999,
+          "compute_ms": 0.728648
+        },
+        {
+          "method": "register_tile",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 4.48019998,
+          "compute_ms": 0.495075
+        },
+        {
+          "method": "combined",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 4.23309999,
+          "compute_ms": 0.485951
+        },
+        {
+          "method": "blas",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 4.11070001,
+          "compute_ms": 0.427967
+        },
+        {
+          "method": "direct",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 14.7294,
+          "compute_ms": 7.5002
+        },
+        {
+          "method": "tile",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 11.7706,
+          "compute_ms": 4.25981
+        },
+        {
+          "method": "register_tile",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 9.7768,
+          "compute_ms": 2.465933
+        },
+        {
+          "method": "combined",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 9.5549,
+          "compute_ms": 2.041015
+        },
+        {
+          "method": "blas",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 12.5744,
+          "compute_ms": 1.352262
+        },
+        {
+          "method": "direct",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 3.9637,
+          "compute_ms": 0.60584
+        },
+        {
+          "method": "tile",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 3.77150002,
+          "compute_ms": 0.25197
+        },
+        {
+          "method": "register_tile",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 4.01870001,
+          "compute_ms": 0.224101
+        },
+        {
+          "method": "combined",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 4.10019999,
+          "compute_ms": 0.202665
+        },
+        {
+          "method": "blas",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 3.45319998,
+          "compute_ms": 0.608171
+        }
+      ],
+      "notes": [
+        "CLBlast 1.7.0, default tuning database, driver 30.0.100.9864, build options [ -D__has_builtin(x)=0 ]"
+      ],
+      "name": "Intel(R) Iris(R) Plus Graphics"
+    },
+    {
+      "key": "nvidia",
+      "label": "NVIDIA CUDA",
+      "rows": [
+        {
+          "method": "direct",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.209700025,
+          "compute_ms": 0.0301440004
+        },
+        {
+          "method": "tile",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.255699997,
+          "compute_ms": 0.0728640035
+        },
+        {
+          "method": "register_tile",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.203400006,
+          "compute_ms": 0.0546239987
+        },
+        {
+          "method": "coalesced",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.244499999,
+          "compute_ms": 0.0435840003
+        },
+        {
+          "method": "prefetch",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.235799991,
+          "compute_ms": 0.0414399989
+        },
+        {
+          "method": "combined",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.278799998,
+          "compute_ms": 0.0638080016
+        },
+        {
+          "method": "blas",
+          "m": 64,
+          "n": 64,
+          "k": 64,
+          "ms": 0.31860001,
+          "compute_ms": 0.0895359963
+        },
+        {
+          "method": "direct",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 1.02329999,
+          "compute_ms": 0.496639997
+        },
+        {
+          "method": "tile",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.755399989,
+          "compute_ms": 0.258047998
+        },
+        {
+          "method": "register_tile",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.627200003,
+          "compute_ms": 0.129023999
+        },
+        {
+          "method": "coalesced",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.58990001,
+          "compute_ms": 0.131072
+        },
+        {
+          "method": "prefetch",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.580399996,
+          "compute_ms": 0.123903997
+        },
+        {
+          "method": "combined",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 0.929300004,
+          "compute_ms": 0.104447998
+        },
+        {
+          "method": "blas",
+          "m": 256,
+          "n": 256,
+          "k": 256,
+          "ms": 1.01399998,
+          "compute_ms": 0.0624639988
+        },
+        {
+          "method": "direct",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 8.73,
+          "compute_ms": 4.62438393
+        },
+        {
+          "method": "tile",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 6.7655,
+          "compute_ms": 2.1104641
+        },
+        {
+          "method": "register_tile",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 5.4539,
+          "compute_ms": 0.924672008
+        },
+        {
+          "method": "coalesced",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 4.82920001,
+          "compute_ms": 0.957440019
+        },
+        {
+          "method": "prefetch",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 4.85709999,
+          "compute_ms": 0.886784017
+        },
+        {
+          "method": "combined",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 4.41200001,
+          "compute_ms": 0.634880006
+        },
+        {
+          "method": "blas",
+          "m": 512,
+          "n": 512,
+          "k": 512,
+          "ms": 4.1627,
+          "compute_ms": 0.332800001
+        },
+        {
+          "method": "direct",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.662300008,
+          "compute_ms": 0.152575999
+        },
+        {
+          "method": "tile",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.538299995,
+          "compute_ms": 0.0819199979
+        },
+        {
+          "method": "register_tile",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.553699996,
+          "compute_ms": 0.074752003
+        },
+        {
+          "method": "coalesced",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.603699998,
+          "compute_ms": 0.0491520017
+        },
+        {
+          "method": "prefetch",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.592700002,
+          "compute_ms": 0.0532479994
+        },
+        {
+          "method": "combined",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.665400003,
+          "compute_ms": 0.047104001
+        },
+        {
+          "method": "blas",
+          "m": 96,
+          "n": 385,
+          "k": 127,
+          "ms": 0.909299997,
+          "compute_ms": 0.159743994
+        }
+      ],
+      "notes": [
+        "cuBLAS 120402, pedantic FP32 SGEMM"
+      ],
+      "name": "NVIDIA GeForce MX330"
+    }
+  ]
+}

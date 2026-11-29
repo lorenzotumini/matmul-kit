@@ -26,7 +26,7 @@ jobs:
           for platform in amd64 arm64; do
             mkdir -p "results/$platform"
             docker run --pull=never --platform "linux/$platform" --rm -v "$PWD/results/$platform:/out" matmul-cpu:1
-            test -s "results/$platform/report.html"
+            test -s "results/$platform/report.json"
           done
       - name: Save the loadable archive
         run: docker image save -o matmul-cpu.tar matmul-cpu:1
