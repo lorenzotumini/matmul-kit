@@ -37,7 +37,7 @@ def windows_openblas():
     return root
 
 
-def build_workers(gpus, arch, package_build):
+def build_workers(cuda, opencl, arch, package_build):
     options = ["cmake", "-S", ".", "-B", "build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
     if os.name == "nt":
         if platform.machine().lower() not in {"amd64", "x86_64"}:
@@ -45,7 +45,7 @@ def build_workers(gpus, arch, package_build):
         blas = windows_openblas()
         options += ["-DCMAKE_C_COMPILER=clang-cl", f"-DKIT_CBLAS_INCLUDE={blas / 'include'}",
                     f"-DKIT_OPENBLAS_LIB={blas / 'lib/libopenblas.lib'}"]
-        if gpus and not os.getenv("CUDAHOSTCXX"):
+        if cuda and not os.getenv("CUDAHOSTCXX"):
             finder = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
             install = subprocess.check_output([
                 finder, "-latest", "-products", "*", "-version", "[17.0,18.0)",
@@ -56,12 +56,12 @@ def build_workers(gpus, arch, package_build):
             if not hosts:
                 raise RuntimeError("CUDA needs Visual Studio 2022 C++ Build Tools or an explicit CUDAHOSTCXX.")
             options.append(f"-DCMAKE_CUDA_HOST_COMPILER={hosts[-1]}")
-    enabled = "ON" if gpus else "OFF"
-    options += [f"-DKIT_CUDA={enabled}", f"-DKIT_OPENCL={enabled}"]
+    options += ["-DKIT_CUDA=" + ("ON" if cuda else "OFF"),
+                "-DKIT_OPENCL=" + ("ON" if opencl else "OFF")]
     options.append("-DKIT_REQUIRE_LIBRARIES=" + ("ON" if package_build else "OFF"))
     if package_build:
         options.append("-DKIT_CLBLAST=ON")
-    if gpus:
+    if cuda:
         options.append(f"-DCMAKE_CUDA_ARCHITECTURES={arch}")
     subprocess.run(options, check=True)
     subprocess.run(["cmake", "--build", "build", "--parallel", "4"], check=True)
@@ -71,7 +71,7 @@ def build_workers(gpus, arch, package_build):
         omp = Path(shutil.which("clang-cl")).with_name("libomp.dll")
         if omp.is_file() or package_build:
             shutil.copy2(omp, runtime)
-        if gpus:
+        if cuda:
             cuda = Path(os.environ["CUDA_PATH"]) / "bin"
             for pattern in ("cublas64_*.dll", "cublasLt64_*.dll"):
                 matches = list(cuda.glob(pattern))
@@ -133,14 +133,24 @@ def package():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gpus", action="store_true", help="Also build Intel OpenCL and NVIDIA CUDA")
+    gpu_options = parser.add_mutually_exclusive_group()
+    gpu_options.add_argument("--gpus", action="store_true", help="Also build Intel OpenCL and NVIDIA CUDA")
+    gpu_options.add_argument("--cuda-only", action="store_true",
+                             help="Add NVIDIA CUDA to the CPU build without requiring OpenCL")
+    gpu_options.add_argument("--opencl-only", action="store_true",
+                             help="Add Intel OpenCL to the CPU build without requiring CUDA")
     parser.add_argument("--package", action="store_true", help="Build all workers and the standalone Windows ZIP")
-    parser.add_argument("--cuda-arch", default="61", help="CMake CUDA architectures (default: 61 for the MX330)")
+    parser.add_argument("--cuda-arch", help="CMake CUDA architectures (default: native for --cuda-only, otherwise 61)")
     args = parser.parse_args()
     if args.package and sys.platform != "win32":
         parser.error("The ZIP is built on Windows x64. Use the Dockerfile for a CPU image.")
+    if args.package and (args.cuda_only or args.opencl_only):
+        parser.error("--package includes both GPU workers and cannot be combined with a single-GPU build option.")
     os.chdir(ROOT)
-    build_workers(args.gpus or args.package, args.cuda_arch, args.package)
+    cuda = args.gpus or args.cuda_only or args.package
+    opencl = args.gpus or args.opencl_only or args.package
+    arch = args.cuda_arch or ("native" if args.cuda_only else "61")
+    build_workers(cuda, opencl, arch, args.package)
     if args.package:
         package()
 

@@ -6,3 +6,4 @@
 /report.html
 __pycache__/
 .psenvrc
+.envrc

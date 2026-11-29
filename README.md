@@ -6,21 +6,24 @@ The Streamlit dashboard compares techniques and hardware using a completed run. 
 
 ## Run the kit
 
-| Download | What runs | What you need |
+| Setup option | What runs | What you need |
 | --- | --- | --- |
-| `matmul-kit-windows-x64.zip` | CPU, Intel OpenCL GPU and NVIDIA CUDA GPU | Windows x64 and a compatible driver for each GPU you use |
-| `matmul-cpu.tar` | CPU, including OpenBLAS | Docker with Linux containers on x86-64 or ARM64 |
+| Docker CPU kit | CPU, including OpenBLAS | Docker with Linux containers on x86-64 or ARM64, including Apple Silicon. Use the separate `matmul-cpu.tar` archive or build the image from the checkout. |
+| [Build script](#build-from-source) | CPU plus your choice of NVIDIA CUDA and Intel OpenCL workers | The source checkout, build tools, and the SDKs and drivers for the workers you choose |
+| Prebuilt Windows ZIP | CPU, Intel integrated graphics via OpenCL, and NVIDIA CUDA | The separate `matmul-kit-windows-x64.zip` archive, Windows x64, and compatible GPU drivers. The ZIP bundles the runtime libraries and runs without build tools or GPU SDKs. |
 
 **Windows.** Extract the ZIP into a writable folder and open **Run Matmul.exe**. It writes `report.json` when the workers finish. Follow the dashboard instructions below to view it. The ZIP includes the runtime libraries, readable kernel files, and an example run. For just one device, run `& ".\Run Matmul.exe" --device cpu` in PowerShell. Other choices are `intel` and `nvidia`.
 
-**Docker.** From the folder containing the downloaded image, run these commands in PowerShell, Bash or Zsh. The first imports the image once. The second writes **report.json** into the current folder. Open it using the dashboard below.
+**Docker from a checkout.** With Docker and Compose running, run `docker compose run --build --rm cpu` from the repository root. It builds the image and writes **results/report.json**.
+
+**Docker from an archive.** From the folder containing `matmul-cpu.tar`, run these commands in PowerShell, Bash or Zsh. The first imports the image once. The second writes **report.json** into the current folder.
 
 ~~~sh
 docker load -i matmul-cpu.tar
 docker run --rm -v "${PWD}:/out" matmul-cpu:1
 ~~~
 
-The image contains both architectures. x86 SIMD kernels appear when the CPU and operating system support their instructions. ARM64 runs the portable kernels, threading, and OpenBLAS. The combined CPU entry uses cache blocking when the x86 paths are unavailable. Use the Windows kit for the GPU comparisons.
+The image contains both architectures. x86 SIMD kernels appear when the CPU and operating system support their instructions. ARM64 runs the portable kernels, threading, and OpenBLAS. The combined CPU entry uses cache blocking when the x86 paths are unavailable.
 
 ## Follow the experiments
 
@@ -48,16 +51,35 @@ The dashboard opens in a browser using a local Streamlit server. It loads `repor
 
 ## Build from source
 
-For a CPU build, install Python 3.10+, CMake 3.21+, Ninja and a C17 compiler. On Debian or Ubuntu, install `libopenblas-pthread-dev` for OpenBLAS and use GCC for OpenMP. On Windows x64, use LLVM with clang-cl and the Visual Studio C++ Build Tools and Windows SDK. The Windows builder downloads a pinned OpenBLAS binary. Run from the repository root.
+Choose the workers you want to build, then run `python kit.py` from the repository root. It runs the configured workers and writes `report.json`. To run just one worker, pass `--device cpu`, `--device nvidia`, or `--device intel`.
+
+| Build command | Workers | Additional requirements |
+| --- | --- | --- |
+| `python build_kit.py` | CPU | Base tools below |
+| `python build_kit.py --cuda-only` | CPU and NVIDIA CUDA | CUDA Toolkit with cuBLAS and a supported C++ host compiler |
+| `python build_kit.py --opencl-only` | CPU and Intel OpenCL | OpenCL SDK and a C++ compiler for CLBlast |
+| `python build_kit.py --gpus` | CPU, NVIDIA CUDA, and Intel OpenCL | Both sets of GPU build dependencies |
+
+Install the prerequisites before building. The flags choose workers on Windows and Linux. GPU builds and runs depend on the toolchain and drivers available on the machine.
+
+- **Base tools.** Use Python 3.10+, CMake 3.21+, Ninja, and a C17 compiler. Install OpenBLAS and use a compiler with OpenMP support to include those CPU benchmarks. On Debian or Ubuntu, use `libopenblas-pthread-dev` and GCC. On Windows x64, use LLVM with clang-cl, Visual Studio C++ Build Tools, and the Windows SDK. The Windows builder downloads a pinned OpenBLAS binary.
+- **CUDA.** Check that `nvcc --version` works and that `nvidia-smi -L` lists the GPUs you want to benchmark. With `--cuda-only`, the default architecture is `native`, which detects visible GPUs and requires CMake 3.24+. With `--gpus`, the default is `61` for the development laptop's MX330. Use `--cuda-arch` to select architectures supported by your GPU and toolkit, for example `--cuda-arch '86;120'` for an RTX 3070 Ti and RTX 5060 Ti. The full Windows build was developed with CUDA Toolkit 12.4 and Visual Studio 2022 C++ Build Tools.
+- **Intel OpenCL.** CMake needs OpenCL headers and a loader library, and fetches CLBlast 1.7.0 during the build. To run the worker, the operating system and OpenCL runtime must expose an Intel iGPU with an OpenCL compiler.
+
+### Example on an Arch Linux desktop
+
+On the tested desktop, CUDA 13.5 needed G++ 15 as its host compiler. CMake reads `CUDAHOSTCXX` when it first configures CUDA.
 
 ~~~sh
-python build_kit.py
+CUDAHOSTCXX=/usr/bin/g++-15 python build_kit.py --cuda-only
 python kit.py
 ~~~
 
-With Docker and Compose you can also build the CPU image from this checkout using `docker compose run --build --rm cpu`. That writes **results/report.json**.
+The CUDA worker benchmarks one card per run. To select a particular card, use a GPU UUID from `nvidia-smi -L` and give each run its own output file.
 
-For the full Windows build, add the CUDA Toolkit 12.4, Visual Studio 2022 C++ Build Tools and an OpenCL SDK. The CUDA toolkit on the development laptop supplies the OpenCL headers and import library. Run `python build_kit.py --gpus`. CMake fetches CLBlast 1.7.0 and uses its default tuning database. The default CUDA build includes compute capability 6.1 code and PTX. Override it with, for example, `--cuda-arch 86` when building for a different target.
+~~~sh
+CUDA_VISIBLE_DEVICES=GPU-your-uuid python kit.py --device nvidia --output results/nvidia.json
+~~~
 
 ## Make the downloads
 
